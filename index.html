@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>voiceDraw — 把脚本变成「边说边画」的白板视频</title>
+<meta name="description" content="voiceDraw: 写一个 JSON 脚本(说什么、何时画什么),本地合成语音、按词驱动 Excalidraw 画布,输出一条带配音的 MP4。全程本地渲染,不录屏。">
+<style>
+  :root { --ink: #1f2328; --sub: #57606a; --line: #d8dee4; --bg: #fff; --panel: #f6f8fa; --accent: #0969da; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.7 -apple-system, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 24px; }
+  header { padding: 72px 0 40px; text-align: center; }
+  h1 { font-size: 40px; margin: 0 0 12px; letter-spacing: -.5px; }
+  header p { color: var(--sub); font-size: 18px; margin: 0 auto; max-width: 620px; }
+  .badge { display: inline-block; font-size: 13px; color: var(--sub); border: 1px solid var(--line); border-radius: 999px; padding: 2px 12px; margin-bottom: 18px; background: var(--panel); }
+  h2 { font-size: 24px; margin: 56px 0 14px; }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; overflow-x: auto; font-size: 14px; line-height: 1.6; }
+  code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 14px; }
+  p code, li code { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+  .demos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .demos { grid-template-columns: 1fr; } h1 { font-size: 30px; } }
+  video { width: 100%; border: 1px solid var(--line); border-radius: 10px; display: block; background: #000; }
+  .demo figcaption { font-size: 13px; color: var(--sub); margin-top: 8px; text-align: center; }
+  ul { padding-left: 22px; } li { margin: 6px 0; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: var(--panel); }
+  .card b { display: block; margin-bottom: 6px; }
+  .card p { margin: 0; font-size: 14px; color: var(--sub); }
+  footer { margin: 72px 0 48px; padding-top: 24px; border-top: 1px solid var(--line); color: var(--sub); font-size: 14px; text-align: center; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="badge">npm: voicedraw · MIT</div>
+    <h1>voiceDraw</h1>
+    <p>把一段「边说边画」的白板视频,交给一个 JSON 文件来描述。写说什么、说到哪个词画什么,voiceDraw 负责合成语音、按词驱动画布,输出一条带配音的 MP4。全程本地渲染,不录屏。</p>
+  </header>
+
+  <h2>三十秒上手</h2>
+<pre>npm install -g voicedraw
+voicedraw guide      # 完整脚本格式参考
+voicedraw render my.voicedraw.json   # 出片</pre>
+<p>前几次渲染会下载语音模型(Kokoro,本地 CPU 运行)和一个 headless Chrome;之后全程离线可用。</p>
+
+  <h2>一个脚本长这样</h2>
+<pre>{ "voicedraw": 1, "steps": [ {
+  "say": "Take a client and a server. Every page load begins with a request.",
+  "do": [
+    { "at": "client", "add": { "id": "client", "type": "rectangle",
+        "x": 140, "y": 280, "width": 220, "height": 110, "label": "Client" } },
+    { "at": "server", "add": { "id": "server", "type": "rectangle",
+        "x": 900, "y": 280, "width": 220, "height": 110, "label": "Server" } },
+    { "at": "request", "add": { "id": "request", "type": "arrow",
+        "from": "client", "to": "server", "label": "GET /" } }
+  ]
+} ] }</pre>
+
+  <h2>看看效果</h2>
+  <div class="demos">
+    <figure class="demo"><video src="demo-cache.mp4" controls preload="metadata"></video>
+      <figcaption>「缓存如何减少数据库查询」— 英文,remove + camera: fit</figcaption></figure>
+    <figure class="demo"><video src="demo-bisect.mp4" controls preload="metadata"></video>
+      <figcaption>「二分查找」— 中文,同一步里多个 at 依次触发</figcaption></figure>
+  </div>
+
+  <h2>特点</h2>
+  <div class="grid">
+    <div class="card"><b>本地配音</b><p>Kokoro(中文/英文)跑在 CPU 上;想要更自然的也可以走在线语音(edge-tts),或接自己的 TTS 程序。</p></div>
+    <div class="card"><b>按词触发</b><p>每个动作绑定旁白里的一个词或短语,说到才画;句首精确,句中误差约 0.25 秒。</p></div>
+    <div class="card"><b>Excalidraw 画布</b><p>方框、箭头、公式、手绘笔迹、相机镜头;字幕默认打在底部。</p></div>
+    <div class="card"><b>先查后渲染</b><p><code>voicedraw check</code> 报引用、重叠、越界、音色语言不匹配等问题;<code>snapshot</code> 出一张 PNG 看布局。</p></div>
+    <div class="card"><b>给 agent 用</b><p>仓库本身是一个 agent skill:一句话让 coding agent 装好并出片。</p></div>
+    <div class="card"><b>输出 MP4</b><p>默认 1920×1080@30;封面取第一帧,信息流截图不会看到空画布。</p></div>
+  </div>
+
+  <h2>让 coding agent 直接出片</h2>
+<pre>npx skills add Chrischen996/voiceDraw -g -y
+# 然后说一句:"make me a video explaining how DNS works"</pre>
+
+  <footer>
+    <a href="https://github.com/Chrischen996/voiceDraw">GitHub</a> ·
+    <a href="https://www.npmjs.com/package/voicedraw">npm: voicedraw</a> ·
+    五个完整示例见仓库 <code>examples/</code>
+  </footer>
+</div>
+</body>
+</html>
