@@ -22,14 +22,20 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: "github-pages"
   cancel-in-progress: false
 
 jobs:
   deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # configure the Pages environment so deploy-pages can create and use it
+      - uses: actions/configure-pages@v5
 
       - name: Upload the site as a Pages artifact
         uses: actions/upload-pages-artifact@v3
@@ -37,4 +43,5 @@ jobs:
           path: site
 
       - name: Deploy to GitHub Pages
+        id: deployment
         uses: actions/deploy-pages@v4
