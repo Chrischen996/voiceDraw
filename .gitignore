@@ -1,6 +1,8 @@
 node_modules/
 dist/
 *.mp4
+# the site's demo videos are published to GitHub Pages
+!site/*.mp4
 *.tgz
 # npm auth tokens never go into the repo
 .npmrc

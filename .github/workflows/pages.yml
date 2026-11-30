@@ -1,51 +1,41 @@
-# Publishes the site/ folder to GitHub Pages.
+# Publishes the site/ folder to GitHub Pages, on the gh-pages branch.
 #
-# The site is a static page (index.html plus demo videos) kept in site/. Every
-# push that touches it re-deploys. Uses GitHub's recommended artifact deploy:
-# no pushing of a branch from CI, nothing to keep in sync.
+# The site (index.html plus demo videos) is kept in site/ on main. Every push
+# that touches it re-mirrors that folder onto a clean gh-pages branch, which
+# GitHub Pages serves (Settings -> Pages -> branch "gh-pages", root "/").
 #
-# One-time setup (only the very first deploy needs it):
-#   Settings -> Pages -> "Build and deployment" -> Source: "GitHub Actions".
-#   Without that the deploy step is not allowed to start Pages (403).
-# After the source is set to GitHub Actions, re-running this workflow (or any
-# further push that touches site/) publishes the site.
+# The .gitignore exception (!site/*.mp4) keeps the demo videos tracked, so
+# they are part of the mirror.
 
 name: pages
 
 on:
   push:
     branches: [main]
-    paths: [site/**, .github/workflows/pages.yml]
+    paths: [site/**, .gitignore, .github/workflows/pages.yml]
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
-
-concurrency:
-  group: "github-pages"
-  cancel-in-progress: false
 
 jobs:
   deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      # configure the Pages environment so deploy-pages can create and use it;
-      # enablement: true creates the Pages site on the very first run
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: 'true'
-
-      - name: Upload the site as a Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Mirror site/ onto a clean gh-pages branch
+        run: |
+          git config user.name "voiceDraw pages"
+          git config user.email "pages@users.noreply.github.com"
+          mkdir -p "$RUNNER_TEMP/site"
+          cp -R site/. "$RUNNER_TEMP/site/"
+          git checkout --orphan gh-pages
+          git rm -rf . >/dev/null
+          cp -R "$RUNNER_TEMP/site/. ."
+          git add -A
+          if git diff --cached --quiet; then
+            echo "site unchanged, nothing to publish"
+          else
+            git commit -m "publish site (main $(git rev-parse --short origin/main))"
+          fi
+          git push --force origin HEAD:gh-pages
