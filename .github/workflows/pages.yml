@@ -1,8 +1,14 @@
 # Publishes the site/ folder to GitHub Pages.
 #
 # The site is a static page (index.html plus demo videos) kept in site/. Every
-# push that touches it re-publishes. The first deploy switches the Pages
-# source to "GitHub Actions" on its own; nothing else to configure.
+# push that touches it re-deploys. Uses GitHub's recommended artifact deploy:
+# no pushing of a branch from CI, nothing to keep in sync.
+#
+# One-time setup (only the very first deploy needs it):
+#   Settings -> Pages -> "Build and deployment" -> Source: "GitHub Actions".
+#   Without that the deploy step is not allowed to start Pages (403).
+# After the source is set to GitHub Actions, re-running this workflow (or any
+# further push that touches site/) publishes the site.
 
 name: pages
 
@@ -25,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Upload site artifact
+      - name: Upload the site as a Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
