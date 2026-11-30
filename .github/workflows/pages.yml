@@ -18,6 +18,7 @@ on:
     paths: [site/**, .github/workflows/pages.yml]
 
 permissions:
+  contents: write
   pages: write
   id-token: write
 
