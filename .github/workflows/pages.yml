@@ -34,8 +34,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # configure the Pages environment so deploy-pages can create and use it
+      # configure the Pages environment so deploy-pages can create and use it;
+      # enablement: true creates the Pages site on the very first run
       - uses: actions/configure-pages@v5
+        with:
+          enablement: 'true'
 
       - name: Upload the site as a Pages artifact
         uses: actions/upload-pages-artifact@v3
